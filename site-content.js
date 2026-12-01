@@ -66,6 +66,21 @@ function renderEvents(events) {
   }).join("");
 }
 
+async function resolveStorageAssets(supabase, rows, assets) {
+  return Promise.all(rows.map(async (row) => {
+    const resolved = { ...row };
+    for (const [pathColumn, urlColumn] of assets) {
+      if (!resolved[pathColumn]) continue;
+      const { data, error } = await supabase.storage
+        .from("music-assets")
+        .createSignedUrl(resolved[pathColumn], 3600);
+      if (error) throw error;
+      resolved[urlColumn] = data.signedUrl;
+    }
+    return resolved;
+  }));
+}
+
 async function loadPublishedContent() {
   if (!hasSupabaseConfig()) {
     setLoadingMessage(musicList, "Music is being set up. Check back soon.");
@@ -75,9 +90,9 @@ async function loadPublishedContent() {
 
   const supabase = createClient(supabaseUrl, supabaseAnonKey);
   const [musicResult, eventResult] = await Promise.all([
-    supabase.from("music_tracks").select("id,title,artist,listen_url,audio_url,artwork_url,created_at")
+    supabase.from("music_tracks").select("id,title,artist,listen_url,audio_url,artwork_url,audio_path,artwork_path,created_at")
       .eq("is_published", true).order("created_at", { ascending: false }),
-    supabase.from("events").select("id,title,event_date,location,description,image_url,created_at")
+    supabase.from("events").select("id,title,event_date,location,description,image_url,image_path,created_at")
       .eq("is_published", true).order("event_date", { ascending: true, nullsFirst: false })
   ]);
 
@@ -85,14 +100,26 @@ async function loadPublishedContent() {
     console.error("Unable to load published music.", musicResult.error);
     setLoadingMessage(musicList, "Music could not be loaded right now. Please try again later.", true);
   } else {
-    renderMusic(musicResult.data);
+    try {
+      renderMusic(await resolveStorageAssets(supabase, musicResult.data, [
+        ["audio_path", "audio_url"], ["artwork_path", "artwork_url"]
+      ]));
+    } catch (error) {
+      console.error("Unable to resolve published music files.", error);
+      setLoadingMessage(musicList, "Music files could not be loaded right now. Please try again later.", true);
+    }
   }
 
   if (eventResult.error) {
     console.error("Unable to load published events.", eventResult.error);
     setLoadingMessage(eventList, "Events could not be loaded right now. Please try again later.", true);
   } else {
-    renderEvents(eventResult.data);
+    try {
+      renderEvents(await resolveStorageAssets(supabase, eventResult.data, [["image_path", "image_url"]]));
+    } catch (error) {
+      console.error("Unable to resolve published event images.", error);
+      setLoadingMessage(eventList, "Event images could not be loaded right now. Please try again later.", true);
+    }
   }
 }
 

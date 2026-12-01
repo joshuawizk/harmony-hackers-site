@@ -77,7 +77,7 @@ function readForm(form, names) {
       ? form.elements.namedItem(name).checked
       : String(new FormData(form).get(name) || "").trim()
   ]));
-  for (const name of ["audio_url", "artwork_url", "image_url"]) {
+  for (const name of ["audio_url", "artwork_url", "image_url", "audio_path", "artwork_path", "image_path"]) {
     if (name in values && values[name] === "") values[name] = null;
   }
   if ("event_date" in values && values.event_date === "") values.event_date = null;
@@ -94,17 +94,20 @@ function readForm(form, names) {
 const assetTypes = {
   audio_file: {
     folder: "audio",
-    column: "audio_url",
+    column: "audio_path",
+    urlColumn: "audio_url",
     mimeTypes: new Set(["audio/mpeg", "audio/mp4", "audio/ogg", "audio/wav", "audio/x-wav", "audio/aac", "audio/flac"])
   },
   artwork_file: {
     folder: "artwork",
-    column: "artwork_url",
+    column: "artwork_path",
+    urlColumn: "artwork_url",
     mimeTypes: new Set(["image/jpeg", "image/png", "image/webp"])
   },
   image_file: {
     folder: "events",
-    column: "image_url",
+    column: "image_path",
+    urlColumn: "image_url",
     mimeTypes: new Set(["image/jpeg", "image/png", "image/webp"])
   }
 };
@@ -115,8 +118,11 @@ async function uploadSelectedAssets(form, values, inputNames) {
   for (const inputName of inputNames) {
     const input = form.elements.namedItem(inputName);
     const file = input.files[0];
-    if (!file) continue;
     const rule = assetTypes[inputName];
+    if (!file) {
+      if (values[rule.urlColumn]) values[rule.column] = null;
+      continue;
+    }
     if (!rule.mimeTypes.has(file.type)) {
       setStatus(`Choose a supported file type for ${inputName.replace("_", " ")}.`, true);
       return { ok: false, uploadedPaths };
@@ -139,7 +145,8 @@ async function uploadSelectedAssets(form, values, inputNames) {
       });
       if (error) throw error;
       uploadedPaths.push(path);
-      values[rule.column] = state.supabase.storage.from("music-assets").getPublicUrl(path).data.publicUrl;
+      values[rule.column] = path;
+      values[rule.urlColumn] = null;
     } catch (error) {
       if (uploadedPaths.length > 0) {
         const { error: cleanupError } = await state.supabase.storage.from("music-assets").remove(uploadedPaths);
@@ -315,10 +322,11 @@ async function handleListAction(event) {
       startEditing(musicForm, item, [
         "title", "artist", "album_name", "genre", "release_date", "duration_seconds",
         "description", "lyrics", "listen_url", "audio_url", "artwork_url",
+        "audio_path", "artwork_path",
         "is_published", "is_featured"
       ], "MUSIC CHANGES");
     } else {
-      startEditing(eventForm, item, ["title", "event_date", "location", "description", "image_url"], "EVENT CHANGES");
+      startEditing(eventForm, item, ["title", "event_date", "location", "description", "image_url", "image_path"], "EVENT CHANGES");
     }
     return;
   }
@@ -433,13 +441,14 @@ if (!hasSupabaseConfig()) {
     saveRecord(musicForm, "music_tracks", [
       "title", "artist", "album_name", "genre", "release_date", "duration_seconds",
       "description", "lyrics", "listen_url", "audio_url", "artwork_url",
+      "audio_path", "artwork_path",
       "is_published", "is_featured"
     ],
       ["listen_url", "audio_url", "artwork_url"], ["audio_file", "artwork_file"], "ADD MUSIC");
   });
   eventForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    saveRecord(eventForm, "events", ["title", "event_date", "location", "description", "image_url"],
+    saveRecord(eventForm, "events", ["title", "event_date", "location", "description", "image_url", "image_path"],
       ["image_url"], ["image_file"], "ADD EVENT");
   });
   musicForm.querySelector(".admin-cancel").addEventListener("click", () => resetForm(musicForm, "ADD MUSIC"));

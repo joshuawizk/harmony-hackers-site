@@ -30,7 +30,9 @@ The private content editor is at `https://joshuawizk.github.io/harmony-hackers-s
 6. Upload audio and artwork through the admin editor. Supported audio types are MP3, MP4, OGG, WAV, AAC, and FLAC; supported artwork types are JPEG, PNG, and WebP. Individual uploads are limited to 50 MB by the current browser implementation and storage bucket.
 7. Run the schema migration before using new music metadata fields or stream analytics.
 
-The Music Hub uses published tracks from `public.music_tracks`. `public.stream_count` and `public.record_music_stream(track_id)` provide aggregate analytics. Artists, albums, genres, playlists, and stream events are included in the migration for library organization.
+The `music-assets` bucket is private. The public site requests temporary signed URLs only for assets referenced by published tracks and events; admin access is still checked by the `admin_users` allowlist. `public.stream_count` and `public.record_music_stream(track_id)` provide aggregate analytics. Artists, albums, genres, playlists, and stream events are included in the migration for library organization.
+
+The browser checks selected file MIME types and size, and Storage enforces the configured MIME allowlist and 50 MB limit. These checks do not inspect file signatures; strict binary-content validation requires a trusted server-side upload function and is not provided by direct browser uploads.
 
 ## Local preview
 

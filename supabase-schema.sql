@@ -37,9 +37,29 @@ alter table public.music_tracks
   add column if not exists release_date date,
   add column if not exists description text,
   add column if not exists lyrics text,
+  add column if not exists audio_path text,
+  add column if not exists artwork_path text,
   add column if not exists is_featured boolean not null default false,
   add column if not exists duration_seconds integer check (duration_seconds is null or duration_seconds >= 0),
   add column if not exists stream_count bigint not null default 0;
+
+alter table public.events
+  add column if not exists image_path text;
+
+update public.music_tracks
+set audio_path = split_part(audio_url, '/storage/v1/object/public/music-assets/', 2)
+where audio_path is null
+  and audio_url like '%/storage/v1/object/public/music-assets/%';
+
+update public.music_tracks
+set artwork_path = split_part(artwork_url, '/storage/v1/object/public/music-assets/', 2)
+where artwork_path is null
+  and artwork_url like '%/storage/v1/object/public/music-assets/%';
+
+update public.events
+set image_path = split_part(image_url, '/storage/v1/object/public/music-assets/', 2)
+where image_path is null
+  and image_url like '%/storage/v1/object/public/music-assets/%';
 
 create table if not exists public.artists (
   id uuid primary key default gen_random_uuid(),
@@ -198,20 +218,37 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values (
   'music-assets',
   'music-assets',
-  true,
+  false,
   52428800,
   array['audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/aac', 'audio/flac',
         'image/jpeg', 'image/png', 'image/webp']
 )
 on conflict (id) do update
-  set public = excluded.public,
+  set public = false,
       file_size_limit = excluded.file_size_limit,
       allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "Anyone can read published music assets" on storage.objects;
 create policy "Anyone can read published music assets"
   on storage.objects for select to anon, authenticated
-  using (bucket_id = 'music-assets');
+  using (
+    bucket_id = 'music-assets'
+    and (
+      (select public.is_site_admin())
+      or exists (
+        select 1
+        from public.music_tracks
+        where is_published
+          and (audio_path = name or artwork_path = name)
+      )
+      or exists (
+        select 1
+        from public.events
+        where is_published
+          and image_path = name
+      )
+    )
+  );
 
 drop policy if exists "Admins can upload music assets" on storage.objects;
 create policy "Admins can upload music assets"

@@ -79,6 +79,12 @@ async function recordStream(track) {
   });
 }
 
+async function signedAssetUrl(path) {
+  const { data, error } = await supabase.storage.from("music-assets").createSignedUrl(path, 3600);
+  if (error) throw error;
+  return data.signedUrl;
+}
+
 async function playTrack(index) {
   const track = state.tracks[index];
   if (!track?.audio_url) return;
@@ -180,7 +186,11 @@ async function loadContent() {
     document.querySelector("#all-music").innerHTML = '<p class="music-hub-empty" role="alert">Music could not be loaded right now. Please try again later.</p>';
     return;
   }
-  state.tracks = musicResult.data || [];
+  state.tracks = await Promise.all((musicResult.data || []).map(async (track) => ({
+    ...track,
+    audio_url: track.audio_path ? await signedAssetUrl(track.audio_path) : track.audio_url,
+    artwork_url: track.artwork_path ? await signedAssetUrl(track.artwork_path) : track.artwork_url
+  })));
   state.queue = state.tracks.filter((track) => track.audio_url);
 
   const genres = [...new Set(state.tracks.map((track) => track.genre).filter(Boolean))].sort();

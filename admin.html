@@ -60,6 +60,8 @@
             <input id="admin-music-search" type="search" placeholder="Title or artist">
           </label>
           <form class="admin-form" id="music-form">
+            <input name="audio_path" type="hidden">
+            <input name="artwork_path" type="hidden">
             <label>SONG TITLE<input name="title" required maxlength="90"></label>
             <label>ARTIST<input name="artist" required maxlength="90"></label>
             <div class="admin-form-pair">
@@ -89,6 +91,7 @@
         <section class="admin-column" aria-labelledby="event-editor-title">
           <h2 id="event-editor-title">EVENTS</h2>
           <form class="admin-form" id="event-form">
+            <input name="image_path" type="hidden">
             <label>EVENT TITLE<input name="title" required maxlength="90"></label>
             <label>DATE <span class="optional">(OPTIONAL)</span><input name="event_date" type="date"></label>
             <label>LOCATION<input name="location" required maxlength="90"></label>
