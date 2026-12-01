@@ -268,6 +268,7 @@ textarea { resize:vertical;min-height:52px; }
 .form-pair { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
 .form-submit { width:100%;margin-top:4px; }
 .form-status { min-height:16px;margin:10px 0 0;color:var(--gold-bright);font-size:10px;line-height:1.5; }
+.form-status.error { color:#ff9a8e; }
 .form-note { display:block;color:#79756d;font-size:8px;line-height:1.6; }
 .contact-section { background:#0c0c0b; }
 .contact-layout { display:grid;grid-template-columns:1fr .85fr;gap:13%;margin-top:68px; }
@@ -338,6 +339,35 @@ textarea { resize:vertical;min-height:52px; }
 .admin-analytics article { min-height:86px;padding:15px;border:1px solid var(--line);background:linear-gradient(145deg,rgba(217,173,98,.055),transparent); }
 .admin-analytics strong { display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--gold-bright);font:600 24px var(--font-display); }
 .admin-analytics span { display:block;margin-top:7px;color:#99948a;font-size:8px;text-transform:uppercase;letter-spacing:.12em; }
+.admin-inbox { margin-bottom:24px; }
+.admin-inbox-heading { display:flex;justify-content:space-between;align-items:flex-end;gap:20px; }
+.admin-inbox-heading h2 { margin:0;color:var(--gold-bright);font:600 16px var(--font-display);letter-spacing:.1em; }
+.admin-inbox-heading p,.admin-inbox-hint { margin:7px 0 0;color:#9e988e;font-size:9px;line-height:1.6; }
+.admin-inbox-controls { display:flex;align-items:flex-end;gap:8px; }
+.admin-inbox-controls label,.admin-message-status { color:#9e988e;font-size:8px;letter-spacing:.08em; }
+.admin-inbox-controls select,.admin-message-status select { min-width:112px;margin:0;padding:8px;border:1px solid var(--line);color:#e6dfd3;background:#10100f;font-size:9px; }
+.admin-inbox-button { display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:8px 10px;border:1px solid rgba(217,173,98,.35);color:var(--gold-bright);background:transparent;font:500 8px var(--font-body);letter-spacing:.07em;text-decoration:none;cursor:pointer; }
+.admin-inbox-button:hover { border-color:var(--gold);background:rgba(217,173,98,.08); }
+.admin-inbox-delete { border-color:rgba(255,154,142,.3);color:#ffb1a8; }
+.admin-inbox-status { min-height:14px;margin:14px 0 0;color:#9e988e;font-size:9px; }
+.admin-inbox-status.error { color:#ff9a8e; }
+.admin-inbox-hint { margin:12px 0 0;padding:10px;border:1px solid rgba(217,173,98,.2); }
+.admin-inbox-hint[hidden] { display:none; }
+.admin-inbox-hint code { color:var(--gold-bright); }
+.admin-inbox-list { display:grid;gap:10px;margin-top:12px; }
+.admin-inbox-empty { margin:0;padding:18px;border:1px solid var(--line);color:#9e988e;font-size:10px; }
+.admin-message { min-width:0;padding:14px;border:1px solid var(--line);background:rgba(255,255,255,.012); }
+.admin-message-heading { display:flex;justify-content:space-between;gap:16px; }
+.admin-message-heading strong,.admin-message-heading a { display:block;max-width:100%;overflow-wrap:anywhere; }
+.admin-message-heading strong { color:#eee8dc;font:600 12px var(--font-display); }
+.admin-message-heading a { margin-top:4px;color:#c9b991;font-size:9px; }
+.admin-message-meta { display:flex;flex-shrink:0;align-items:flex-start;gap:10px;color:#969086;font-size:8px; }
+.admin-message-badge { height:max-content;padding:4px 6px;border:1px solid rgba(217,173,98,.28);color:var(--gold-bright);text-transform:uppercase; }
+.admin-message-badge.status-closed { color:#9e988e;border-color:var(--line); }
+.admin-message-body { margin:12px 0;color:#d0c9bd;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere; }
+.admin-message-actions { display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px; }
+.admin-message-status { display:grid;gap:4px; }
+.admin-message-status select { min-width:94px; }
 .admin-form-pair { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
 .admin-checks label { display:flex;align-items:center;gap:8px; }.admin-checks input { width:auto;margin:0;accent-color:var(--gold); }
 .admin-library-search { margin:0 0 12px; }.admin-library-search input { margin-top:5px; }
@@ -427,6 +457,8 @@ textarea { resize:vertical;min-height:52px; }
 }
 @media (max-width:720px) {
   .admin-analytics { grid-template-columns:repeat(2,minmax(0,1fr)); }.admin-form-pair { grid-template-columns:1fr; }
+  .admin-inbox-heading { align-items:stretch;flex-direction:column; }.admin-inbox-controls { flex-wrap:wrap; }.admin-inbox-controls label { width:100%; }
+  .admin-message-heading { flex-direction:column;gap:8px; }.admin-message-meta { flex-wrap:wrap; }
   .music-page { padding-bottom:126px; }
   .music-site-header { height:68px; }.music-main-nav { display:none; }
   .music-hub-main { padding-bottom:40px; }

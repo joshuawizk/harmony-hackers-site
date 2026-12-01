@@ -1,5 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
-import { hasSupabaseConfig, supabaseAnonKey, supabaseUrl } from "./supabase-config.js";
+import { supabase } from "./supabase-client.js";
 
 const musicList = document.querySelector("#music-list");
 const eventList = document.querySelector("#event-list");
@@ -82,13 +81,12 @@ async function resolveStorageAssets(supabase, rows, assets) {
 }
 
 async function loadPublishedContent() {
-  if (!hasSupabaseConfig()) {
+  if (!supabase) {
     setLoadingMessage(musicList, "Music is being set up. Check back soon.");
     setLoadingMessage(eventList, "Event listings are being set up. Get in touch to book Harmony Hackers.");
     return;
   }
 
-  const supabase = createClient(supabaseUrl, supabaseAnonKey);
   const [musicResult, eventResult] = await Promise.all([
     supabase.from("music_tracks").select("id,title,artist,listen_url,audio_url,artwork_url,audio_path,artwork_path,created_at")
       .eq("is_published", true).order("created_at", { ascending: false }),

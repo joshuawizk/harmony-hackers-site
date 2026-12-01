@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.118.0";
-import { hasSupabaseConfig, supabaseAnonKey, supabaseUrl } from "./supabase-config.js";
+import { facebookMessengerUrl, hasSupabaseConfig, supabaseAnonKey, supabaseUrl } from "./supabase-config.js";
 
 const status = document.querySelector("#admin-status");
 const loginPanel = document.querySelector("#login-panel");
@@ -11,13 +11,35 @@ const recoveryForm = document.querySelector("#password-reset-form");
 const forgotPasswordButton = document.querySelector("#forgot-password-button");
 const musicForm = document.querySelector("#music-form");
 const eventForm = document.querySelector("#event-form");
-const state = { supabase: null, music: [], events: [] };
+const state = { supabase: null, music: [], events: [], messages: [], contactChannel: null };
+const contactInbox = document.querySelector("#contact-inbox-list");
+const contactInboxStatus = document.querySelector("#contact-inbox-status");
+const contactStatusFilter = document.querySelector("#contact-status-filter");
+const messengerSetupNote = document.querySelector("#messenger-setup-note");
+let messengerPageUrl = "";
 let isPasswordRecovery = new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery"
   || new URLSearchParams(window.location.search).get("type") === "recovery";
 
 function setStatus(message, isError = false) {
   status.textContent = message;
   status.classList.toggle("error", isError);
+}
+
+function setContactInboxStatus(message, isError = false) {
+  contactInboxStatus.textContent = message;
+  contactInboxStatus.classList.toggle("error", isError);
+}
+
+function validateMessengerPageUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:"
+      && ["m.me", "facebook.com", "www.facebook.com"].includes(url.hostname)
+      ? url.href
+      : "";
+  } catch {
+    return "";
+  }
 }
 
 function escapeAdminText(value) {
@@ -234,6 +256,192 @@ function renderLists() {
   `;
 }
 
+function createContactMessageCard(message) {
+  const card = document.createElement("article");
+  card.className = "admin-message";
+
+  const heading = document.createElement("div");
+  heading.className = "admin-message-heading";
+  const sender = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = message.name;
+  const email = document.createElement("a");
+  email.href = `mailto:${message.email}`;
+  email.textContent = message.email;
+  sender.append(name, email);
+
+  const metadata = document.createElement("div");
+  metadata.className = "admin-message-meta";
+  const statusBadge = document.createElement("span");
+  statusBadge.className = `admin-message-badge status-${message.status}`;
+  statusBadge.textContent = message.status;
+  const received = document.createElement("time");
+  received.dateTime = message.created_at;
+  const receivedDate = new Date(message.created_at);
+  received.textContent = Number.isNaN(receivedDate.getTime())
+    ? message.created_at
+    : receivedDate.toLocaleString();
+  metadata.append(statusBadge, received);
+  heading.append(sender, metadata);
+
+  const body = document.createElement("p");
+  body.className = "admin-message-body";
+  body.textContent = message.message;
+
+  const actions = document.createElement("div");
+  actions.className = "admin-message-actions";
+  const emailReply = document.createElement("a");
+  emailReply.className = "admin-inbox-button";
+  const emailParams = new URLSearchParams({
+    subject: "Re: Harmony Hackers enquiry",
+    body: `Hi ${message.name},\n\nThank you for reaching out to Harmony Hackers.\n\n\n\n---\nYour message:\n${message.message}`
+  });
+  emailReply.href = `mailto:${message.email}?${emailParams.toString()}`;
+  emailReply.textContent = "REPLY BY EMAIL";
+  actions.append(emailReply);
+
+  if (messengerPageUrl) {
+    const messengerReply = document.createElement("a");
+    messengerReply.className = "admin-inbox-button";
+    messengerReply.href = messengerPageUrl;
+    messengerReply.target = "_blank";
+    messengerReply.rel = "noopener noreferrer";
+    messengerReply.textContent = "OPEN MESSENGER";
+    actions.append(messengerReply);
+  }
+
+  const statusLabel = document.createElement("label");
+  statusLabel.className = "admin-message-status";
+  statusLabel.append(document.createTextNode("STATUS"));
+  const statusSelect = document.createElement("select");
+  statusSelect.dataset.messageStatus = message.id;
+  for (const value of ["new", "read", "replied", "closed"]) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value[0].toUpperCase() + value.slice(1);
+    option.selected = message.status === value;
+    statusSelect.append(option);
+  }
+  statusLabel.append(statusSelect);
+  actions.append(statusLabel);
+
+  const deleteButton = document.createElement("button");
+  deleteButton.className = "admin-inbox-button admin-inbox-delete";
+  deleteButton.type = "button";
+  deleteButton.dataset.deleteMessage = message.id;
+  deleteButton.textContent = "DELETE";
+  actions.append(deleteButton);
+
+  card.append(heading, body, actions);
+  return card;
+}
+
+function renderContactMessages() {
+  contactInbox.replaceChildren(...state.messages.map(createContactMessageCard));
+  if (state.messages.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "admin-inbox-empty";
+    empty.textContent = "No messages match this filter.";
+    contactInbox.append(empty);
+  }
+}
+
+async function loadContactMessages() {
+  setContactInboxStatus("Loading contact messages…");
+  let request = state.supabase
+    .from("contact_messages")
+    .select("id,name,email,message,status,created_at,replied_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (contactStatusFilter.value !== "all") request = request.eq("status", contactStatusFilter.value);
+
+  const { data, error } = await request;
+  if (error) {
+    console.error("Unable to load contact messages.", error);
+    const missingTable = error.code === "42P01" || error.code === "PGRST205";
+    setContactInboxStatus(
+      missingTable
+        ? "The contact inbox is not set up yet. Run the latest supabase-schema.sql in your Supabase SQL Editor."
+        : `Could not load contact messages: ${error.message}`,
+      true
+    );
+    return false;
+  }
+  state.messages = data;
+  renderContactMessages();
+  setContactInboxStatus(`${data.length} message${data.length === 1 ? "" : "s"} loaded.`);
+  return true;
+}
+
+function startContactRealtime() {
+  if (state.contactChannel) return;
+  state.contactChannel = state.supabase
+    .channel("admin-contact-inbox")
+    .on("postgres_changes", {
+      event: "INSERT",
+      schema: "public",
+      table: "contact_messages"
+    }, () => {
+      loadContactMessages().then((loaded) => {
+        if (loaded) setContactInboxStatus("New message received. Inbox is up to date.");
+      }).catch((error) => {
+        console.error("Unable to refresh the inbox after a new message.", error);
+        setContactInboxStatus("A new message arrived, but the inbox could not refresh. Use Refresh.", true);
+      });
+    })
+    .subscribe((channelStatus) => {
+      if (channelStatus === "CHANNEL_ERROR" || channelStatus === "TIMED_OUT") {
+        setContactInboxStatus("Live updates are unavailable. Use Refresh to check for new messages.", true);
+      }
+    });
+}
+
+function stopContactRealtime() {
+  if (!state.contactChannel) return;
+  const channel = state.contactChannel;
+  state.contactChannel = null;
+  state.supabase.removeChannel(channel).then((result) => {
+    if (result !== "ok") console.error("Unable to remove the contact inbox realtime channel.", result);
+  }).catch((error) => {
+    console.error("Unable to remove the contact inbox realtime channel.", error);
+  });
+}
+
+async function updateContactMessageStatus(id, nextStatus) {
+  const { error } = await state.supabase
+    .from("contact_messages")
+    .update({
+      status: nextStatus,
+      replied_at: nextStatus === "replied" ? new Date().toISOString() : null
+    })
+    .eq("id", id);
+  if (error) {
+    console.error("Unable to update contact message status.", error);
+    setContactInboxStatus(`Could not update message: ${error.message}`, true);
+    return;
+  }
+  await loadContactMessages();
+}
+
+async function handleContactInboxAction(event) {
+  const statusSelect = event.target.closest("select[data-message-status]");
+  if (statusSelect) {
+    await updateContactMessageStatus(statusSelect.dataset.messageStatus, statusSelect.value);
+    return;
+  }
+  const deleteButton = event.target.closest("button[data-delete-message]");
+  if (!deleteButton) return;
+  const id = deleteButton.dataset.deleteMessage;
+  if (!window.confirm("Delete this contact message? This cannot be undone.")) return;
+  const { error } = await state.supabase.from("contact_messages").delete().eq("id", id);
+  if (error) {
+    console.error("Unable to delete contact message.", error);
+    setContactInboxStatus(`Could not delete message: ${error.message}`, true);
+    return;
+  }
+  await loadContactMessages();
+}
+
 async function loadLists() {
   const [musicResult, eventResult] = await Promise.all([
     state.supabase.from("music_tracks").select("*").order("created_at", { ascending: false }),
@@ -275,7 +483,9 @@ async function authorizeSession(session) {
     return;
   }
   showWorkspace();
-  if (await loadLists()) setStatus("You are signed in. Changes publish to the public site.");
+  const [contentLoaded, inboxLoaded] = await Promise.all([loadLists(), loadContactMessages()]);
+  if (contentLoaded) setStatus("You are signed in. Changes publish to the public site.");
+  if (inboxLoaded) startContactRealtime();
 }
 
 async function saveRecord(form, table, fields, urlFields, fileFields, defaultButtonText) {
@@ -350,6 +560,12 @@ if (!hasSupabaseConfig()) {
   setStatus("Admin setup is not finished. Add the Supabase project URL and public anon key in supabase-config.js.", true);
 } else {
   state.supabase = createClient(supabaseUrl, supabaseAnonKey);
+  messengerPageUrl = validateMessengerPageUrl(facebookMessengerUrl);
+  messengerSetupNote.hidden = Boolean(messengerPageUrl);
+  contactInbox.addEventListener("change", handleContactInboxAction);
+  contactInbox.addEventListener("click", handleContactInboxAction);
+  contactStatusFilter.addEventListener("change", loadContactMessages);
+  document.querySelector("#refresh-contact-inbox").addEventListener("click", loadContactMessages);
   loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!loginForm.reportValidity()) return;
@@ -426,7 +642,11 @@ if (!hasSupabaseConfig()) {
       showLogin();
       state.music = [];
       state.events = [];
+      state.messages = [];
+      stopContactRealtime();
       renderLists();
+      renderContactMessages();
+      setContactInboxStatus("");
     }
   });
 

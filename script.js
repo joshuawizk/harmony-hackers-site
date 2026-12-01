@@ -76,7 +76,6 @@ function handleDemoForm(form, message) {
   });
 }
 handleDemoForm(document.querySelector("#join-form"), "Thanks for sharing your story. This demo does not deliver applications yet.");
-handleDemoForm(document.querySelector("#contact-form"), "Thanks for reaching out. This demo does not deliver messages yet.");
 
 const cursorGlow = document.querySelector(".cursor-glow");
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");

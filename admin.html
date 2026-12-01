@@ -52,6 +52,25 @@
         <a class="admin-public-link" href="index.html">VIEW PUBLIC SITE ↗</a>
       </div>
       <p class="admin-publish-note">Saving publishes changes to the public website. You can edit or delete any listed item.</p>
+      <section class="admin-inbox admin-column" aria-labelledby="contact-inbox-title">
+        <div class="admin-inbox-heading">
+          <div><h2 id="contact-inbox-title">CONTACT INBOX</h2><p>New messages appear here automatically. Showing the latest 100.</p></div>
+          <div class="admin-inbox-controls">
+            <label for="contact-status-filter">FILTER BY STATUS</label>
+            <select id="contact-status-filter">
+              <option value="all">All messages</option>
+              <option value="new">New</option>
+              <option value="read">Read</option>
+              <option value="replied">Replied</option>
+              <option value="closed">Closed</option>
+            </select>
+            <button class="admin-inbox-button" id="refresh-contact-inbox" type="button">REFRESH</button>
+          </div>
+        </div>
+        <p class="admin-inbox-status" id="contact-inbox-status" role="status" aria-live="polite"></p>
+        <p class="admin-inbox-hint" id="messenger-setup-note" hidden>To enable the Messenger reply link, add your Facebook Page’s public m.me URL to <code>facebookMessengerUrl</code> in <code>supabase-config.js</code>. Visitors must have started a Messenger conversation for the Page to reply to them there.</p>
+        <div class="admin-inbox-list" id="contact-inbox-list"></div>
+      </section>
       <div class="admin-analytics" id="music-analytics" aria-label="Music analytics"></div>
       <div class="admin-columns">
         <section class="admin-column" aria-labelledby="music-editor-title">

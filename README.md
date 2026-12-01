@@ -34,6 +34,17 @@ The `music-assets` bucket is private. The public site requests temporary signed 
 
 The browser checks selected file MIME types and size, and Storage enforces the configured MIME allowlist and 50 MB limit. These checks do not inspect file signatures; strict binary-content validation requires a trusted server-side upload function and is not provided by direct browser uploads.
 
+## Contact messages
+
+The public contact form submits directly to Supabase using the browser-safe publishable key. The REST API resource is `https://jzjhzjofjvmrmespkxpq.supabase.co/rest/v1/contact_messages`; use the Supabase client in `contact-form.js` rather than putting a service-role key in the site.
+
+1. Run the updated `supabase-schema.sql` in the Supabase SQL Editor. It creates `public.contact_messages`, enables Row Level Security, allows only validated public inserts, and limits reading, updating, and deleting messages to approved admins.
+2. Sign in at `/admin.html` to view the latest 100 messages. New submissions appear through Supabase Realtime; use **Refresh** if live updates are unavailable.
+3. **Reply by email** opens the visitor’s address in the device’s configured email app with a prepared reply. After sending, set the message status to **Replied**.
+4. To show **Open Messenger**, set `facebookMessengerUrl` in `supabase-config.js` to the Facebook Page’s public `https://m.me/<page-username>` URL. The contact form collects email, not a Messenger identity, so the Page can only reply to visitors who have started a Messenger conversation under Meta’s messaging rules.
+
+This version stores messages and provides an admin inbox; it does not send automatic email notifications or send email from the admin dashboard. Those require an email provider and a server-side function with its API key stored as a Supabase secret. Before a high-traffic launch, add server-side rate limiting and CAPTCHA protection to reduce automated spam. Never put provider keys or Supabase service-role keys in browser code.
+
 ## Local preview
 
 Serve this folder using a local web server (ES modules do not work when opening the HTML files directly with `file://`). For example:

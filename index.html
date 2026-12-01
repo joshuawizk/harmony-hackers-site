@@ -257,7 +257,7 @@
         <div class="section-kicker reveal"><span>10 / MAKE THE CONNECTION</span><span>LET'S CREATE SOMETHING.</span></div>
         <div class="contact-layout">
           <div class="contact-copy reveal"><p class="eyebrow"><span class="gold-dot"></span> GOOD THINGS START WITH A HELLO</p><h2>LET'S CREATE<br><em>SOMETHING.</em></h2><p>Booking a performance, collaborating, or just curious about what we do? We’d love to hear from you.</p><div class="contact-location"><span>⌖</span><div><small>FIND OUR RHYTHM IN</small><strong>JINJA, UGANDA <span>🇺🇬</span></strong></div></div><div class="social-grid"><a href="#contact" aria-label="Instagram">IG <span>↗</span></a><a href="#contact" aria-label="TikTok">TK <span>↗</span></a><a href="#contact" aria-label="YouTube">YT <span>↗</span></a><a href="#contact" aria-label="Facebook">FB <span>↗</span></a><a href="https://wa.me/?text=Hi%20Harmony%20Hackers%2C%20I%20want%20to%20book%20a%20performance." target="_blank" rel="noreferrer" aria-label="WhatsApp">WA <span>↗</span></a></div></div>
-          <form class="contact-form reveal" id="contact-form"><div class="form-heading"><span>DROP US A LINE</span><span>WE'RE LISTENING ↘</span></div><label>YOUR NAME<input name="name" type="text" placeholder="How should we call you?" required></label><label>EMAIL ADDRESS<input name="email" type="email" placeholder="you@example.com" required></label><label>WHAT'S ON YOUR MIND?<textarea name="message" rows="4" placeholder="Tell us a little about it..." required></textarea></label><button class="button button-outline" type="submit">SEND A MESSAGE <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p><small class="form-note">This demo form does not send or store your details.</small></form>
+          <form class="contact-form reveal" id="contact-form"><div class="form-heading"><span>DROP US A LINE</span><span>WE'RE LISTENING ↘</span></div><label>YOUR NAME<input name="name" type="text" placeholder="How should we call you?" maxlength="100" required></label><label>EMAIL ADDRESS<input name="email" type="email" placeholder="you@example.com" maxlength="254" required></label><label>WHAT'S ON YOUR MIND?<textarea name="message" rows="4" placeholder="Tell us a little about it..." maxlength="5000" required></textarea></label><button class="button button-outline" type="submit">SEND A MESSAGE <span>↗</span></button><p class="form-status" role="status" aria-live="polite"></p><small class="form-note">Your message is stored in our private admin inbox so we can reply by email. Please don’t include passwords or sensitive information.</small></form>
         </div>
       </section>
     </main>
@@ -269,6 +269,7 @@
   </div>
   <dialog class="lightbox"><button class="lightbox-close" aria-label="Close image">×</button><img alt=""><p></p></dialog>
   <script src="script.js"></script>
+  <script type="module" src="contact-form.js"></script>
   <script type="module" src="site-content.js"></script>
 </body>
 </html>

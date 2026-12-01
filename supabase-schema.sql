@@ -31,6 +31,24 @@ create table if not exists public.events (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.contact_messages (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(btrim(name)) between 1 and 100),
+  email text not null check (
+    char_length(btrim(email)) between 3 and 254
+    and email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
+  ),
+  message text not null check (char_length(btrim(message)) between 1 and 5000),
+  status text not null default 'new' check (status in ('new', 'read', 'replied', 'closed')),
+  created_at timestamptz not null default now(),
+  replied_at timestamptz
+);
+
+create index if not exists contact_messages_created_at_idx
+  on public.contact_messages (created_at desc);
+create index if not exists contact_messages_status_created_at_idx
+  on public.contact_messages (status, created_at desc);
+
 alter table public.music_tracks
   add column if not exists album_name text,
   add column if not exists genre text,
@@ -114,11 +132,13 @@ alter table public.stream_events enable row level security;
 alter table public.admin_users enable row level security;
 alter table public.music_tracks enable row level security;
 alter table public.events enable row level security;
+alter table public.contact_messages enable row level security;
 
 revoke all on public.admin_users, public.music_tracks, public.events,
   public.artists, public.albums, public.genres, public.playlists,
   public.playlist_tracks, public.stream_events
   from anon, authenticated;
+revoke all on public.contact_messages from anon, authenticated;
 grant select on public.music_tracks, public.events, public.artists,
   public.albums, public.genres, public.playlists, public.playlist_tracks
   to anon, authenticated;
@@ -126,6 +146,8 @@ grant insert, update, delete on public.music_tracks, public.events,
   public.artists, public.albums, public.genres, public.playlists,
   public.playlist_tracks
   to authenticated;
+grant insert (name, email, message) on public.contact_messages to anon, authenticated;
+grant select, update, delete on public.contact_messages to authenticated;
 
 create or replace function public.is_site_admin()
 returns boolean
@@ -171,6 +193,27 @@ $$;
 
 revoke all on function public.record_music_stream(uuid) from public;
 grant execute on function public.record_music_stream(uuid) to anon, authenticated;
+
+drop policy if exists "Anyone can submit contact messages" on public.contact_messages;
+create policy "Anyone can submit contact messages"
+  on public.contact_messages for insert to anon, authenticated
+  with check (true);
+
+drop policy if exists "Admins can read contact messages" on public.contact_messages;
+create policy "Admins can read contact messages"
+  on public.contact_messages for select to authenticated
+  using ((select public.is_site_admin()));
+
+drop policy if exists "Admins can update contact messages" on public.contact_messages;
+create policy "Admins can update contact messages"
+  on public.contact_messages for update to authenticated
+  using ((select public.is_site_admin()))
+  with check ((select public.is_site_admin()));
+
+drop policy if exists "Admins can delete contact messages" on public.contact_messages;
+create policy "Admins can delete contact messages"
+  on public.contact_messages for delete to authenticated
+  using ((select public.is_site_admin()));
 
 drop policy if exists "Anyone can read published music" on public.music_tracks;
 create policy "Anyone can read published music"
@@ -320,3 +363,18 @@ create policy "Admins can manage playlist tracks"
   on public.playlist_tracks for all to authenticated
   using ((select public.is_site_admin()))
   with check ((select public.is_site_admin()));
+
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+    and not exists (
+      select 1
+      from pg_publication_tables
+      where pubname = 'supabase_realtime'
+        and schemaname = 'public'
+        and tablename = 'contact_messages'
+    ) then
+    alter publication supabase_realtime add table public.contact_messages;
+  end if;
+end
+$$;
