@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090909">
-  <meta name="description" content="Stream the latest music from Harmony Hackers Entertainment.">
-  <title>Harmony Hackers Music Hub</title>
+  <meta name="description" content="Browse music from Harmony Hackers Entertainment in Jinja, Uganda.">
+  <title>Music Catalog — Harmony Hackers Entertainment</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -15,63 +15,121 @@
   <header class="site-header music-site-header">
     <a class="brand" href="index.html" aria-label="Harmony Hackers home">
       <span class="brand-mark"><img src="assets/harmony-hackers-logo.png" alt=""></span>
-      <span class="brand-name">HARMONY HACKERS<small>ENTERTAINMENT</small></span>
+      <span class="brand-name">HARMONY HACKERS<small>MUSIC · CULTURE</small></span>
     </a>
     <nav class="main-nav music-main-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a class="active" href="#catalog">Catalog</a>
+      <a href="#featured-playlist-card">Playlists</a>
       <a href="index.html#about">About</a>
-      <a href="index.html#talent">Talent</a>
-      <a class="active" href="music.html">Music</a>
-      <a href="index.html#events">Events</a>
-      <a href="index.html#gallery">Media</a>
+      <a href="index.html#contact">Contact</a>
     </nav>
+    <a class="music-header-cta" href="index.html#contact">LICENSING <span>↗</span></a>
   </header>
 
-  <main class="music-hub-main">
-    <section class="music-hub-hero">
-      <p class="eyebrow"><span class="live-dot"></span> OFFICIAL SOUND OF HARMONY HACKERS</p>
-      <h1>HARMONY HACKERS<br><em>MUSIC HUB</em></h1>
-      <p>Discover. Stream. Experience the Sound.</p>
-      <div class="music-hub-tools">
-        <label class="music-search">SEARCH
-          <input id="music-search" type="search" placeholder="Song or artist">
+  <main class="music-catalog-main" id="catalog">
+    <section class="music-catalog-intro">
+      <div class="music-catalog-brandline">
+        <p><span class="gold-dot"></span> HARMONY HACKERS · JINJA, UGANDA</p>
+        <span class="catalog-status"><i></i> INDEPENDENT MUSIC CATALOG</span>
+      </div>
+      <div class="music-catalog-title">
+        <div>
+          <p class="eyebrow">DISCOVER ORIGINAL SOUNDS</p>
+          <h1>BROWSE BY <em>GENRE.</em></h1>
+          <p class="music-catalog-subtitle">A growing collection of music from the Harmony Hackers family.</p>
+        </div>
+        <label class="music-catalog-search">
+          <span aria-hidden="true">⌕</span>
+          <span class="visually-hidden">Search songs or artists</span>
+          <input id="music-search" type="search" placeholder="Search music..." autocomplete="off">
         </label>
-        <label class="music-filter">GENRE
-          <select id="genre-filter">
-            <option value="">All genres</option>
-          </select>
-        </label>
+      </div>
+      <div class="music-catalog-meta">
+        <span id="music-library-count">Loading catalog…</span>
+        <span>MADE IN JINJA <i>•</i> MADE TO MOVE</span>
       </div>
     </section>
 
-    <section class="music-hub-section" id="featured-section">
-      <div class="music-hub-heading"><div><p class="eyebrow"><span class="gold-dot"></span> CURATED NOW</p><h2>FEATURED <em>RELEASES</em></h2></div></div>
-      <div class="music-featured-grid" id="featured-music"></div>
+    <div class="music-catalog-layout">
+      <section class="music-catalog-primary" aria-label="Browse music">
+        <section class="music-catalog-section" aria-labelledby="genre-heading">
+          <div class="music-catalog-section-heading">
+            <div><p class="eyebrow">FIND YOUR SOUND</p><h2 id="genre-heading">GENRES</h2></div>
+            <span class="music-section-index">01 / COLLECTIONS</span>
+          </div>
+          <div class="music-genre-grid" id="genre-categories"></div>
+        </section>
+
+        <section class="music-track-results" id="all-tracks" aria-labelledby="music-results-title">
+          <div class="music-catalog-section-heading">
+            <div><p class="eyebrow">THE FULL COLLECTION</p><h2 id="music-results-title">ALL TRACKS</h2></div>
+            <span class="music-results-count" id="music-results-count"></span>
+          </div>
+          <div class="music-song-grid" id="all-music"></div>
+        </section>
+      </section>
+
+      <aside class="music-catalog-sidebar" aria-label="Music catalog tools">
+        <section class="music-side-card music-filter-panel">
+          <p class="music-side-title">QUICK FILTERS <span>⌄</span></p>
+          <form id="music-filters">
+            <label>GENRE
+              <select id="genre-filter"><option value="">All genres</option></select>
+            </label>
+            <label>ARTIST
+              <select id="artist-filter"><option value="">All artists</option></select>
+            </label>
+            <label>PLAYBACK
+              <select id="availability-filter">
+                <option value="">All tracks</option>
+                <option value="direct">Playable here</option>
+                <option value="link">Listen link</option>
+              </select>
+            </label>
+            <label>SORT BY
+              <select id="sort-filter">
+                <option value="recent">Recently added</option>
+                <option value="popular">Most played</option>
+                <option value="title">Title A–Z</option>
+              </select>
+            </label>
+            <button class="music-filter-apply" type="submit">APPLY FILTERS <span>↗</span></button>
+            <button class="music-filter-reset" id="clear-filters" type="button">CLEAR FILTERS</button>
+          </form>
+        </section>
+
+        <section class="music-side-card music-featured-panel" id="featured-playlist-card">
+          <p class="music-side-title">FEATURED PLAYLIST <span>✦</span></p>
+          <div id="featured-playlist"></div>
+        </section>
+
+        <section class="music-side-card music-recent-panel">
+          <p class="music-side-title">RECENTLY ADDED <span>↘</span></p>
+          <div class="music-recent-list" id="recent-tracks"></div>
+          <a class="music-side-link" href="#all-tracks">VIEW ALL TRACKS <span>↗</span></a>
+        </section>
+      </aside>
+    </div>
+
+    <section class="music-sync-callout" aria-labelledby="music-sync-heading">
+      <div class="music-sync-icon" aria-hidden="true">♫</div>
+      <div>
+        <p class="eyebrow">SOUND FOR YOUR NEXT PROJECT</p>
+        <h2 id="music-sync-heading">MUSIC MADE FOR <em>PICTURE.</em></h2>
+        <p>Looking for original music for a film, campaign, trailer, or event? Talk to our team about a license.</p>
+      </div>
+      <a class="music-filter-apply" href="index.html#contact">LET'S TALK <span>↗</span></a>
     </section>
 
-    <section class="music-hub-section">
-      <div class="music-hub-heading"><div><p class="eyebrow"><span class="gold-dot"></span> FRESH FROM THE FAMILY</p><h2>LATEST <em>SONGS</em></h2></div></div>
-      <div class="music-song-grid" id="latest-music"></div>
-    </section>
-
-    <section class="music-hub-section">
-      <div class="music-hub-heading"><div><p class="eyebrow"><span class="gold-dot"></span> ON REPEAT</p><h2>POPULAR <em>SONGS</em></h2></div></div>
-      <div class="music-song-grid" id="popular-music"></div>
-    </section>
-
-    <section class="music-hub-section">
-      <div class="music-hub-heading"><div><p class="eyebrow"><span class="gold-dot"></span> THE FULL COLLECTION</p><h2>ALL <em>SONGS</em></h2></div></div>
-      <div class="music-song-grid" id="all-music"></div>
-    </section>
-
-    <section class="music-hub-section">
-      <div class="music-hub-heading"><div><p class="eyebrow"><span class="gold-dot"></span> VOICES TO KNOW</p><h2>ARTIST <em>COLLECTIONS</em></h2></div></div>
-      <div class="music-artist-grid" id="artist-music"></div>
-    </section>
-
-    <section class="music-hub-section">
-      <div class="music-hub-heading"><div><p class="eyebrow"><span class="gold-dot"></span> MADE FOR THE MOMENT</p><h2>FEATURED <em>PLAYLISTS</em></h2></div></div>
-      <div class="music-playlist-grid" id="featured-playlists"></div>
-    </section>
+    <footer class="music-catalog-footer">
+      <a class="brand" href="index.html">
+        <span class="brand-mark"><img src="assets/harmony-hackers-logo.png" alt=""></span>
+        <span class="brand-name">HARMONY HACKERS<small>ENTERTAINMENT</small></span>
+      </a>
+      <span>JINJA, UGANDA <i>•</i> MUSIC & CULTURE</span>
+      <a href="index.html">BACK TO HOME ↗</a>
+    </footer>
   </main>
 
   <div class="persistent-player" id="music-player" hidden>
