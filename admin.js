@@ -20,6 +20,16 @@ function setStatus(message, isError = false) {
   status.classList.toggle("error", isError);
 }
 
+function escapeAdminText(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
 function showLogin() {
   loginPanel.hidden = false;
   recoveryPanel.hidden = true;
@@ -63,12 +73,21 @@ function validateUrls(form, names) {
 function readForm(form, names) {
   const values = Object.fromEntries(names.map((name) => [
     name,
-    String(new FormData(form).get(name) || "").trim()
+    form.elements.namedItem(name)?.type === "checkbox"
+      ? form.elements.namedItem(name).checked
+      : String(new FormData(form).get(name) || "").trim()
   ]));
   for (const name of ["audio_url", "artwork_url", "image_url"]) {
     if (name in values && values[name] === "") values[name] = null;
   }
   if ("event_date" in values && values.event_date === "") values.event_date = null;
+  if ("release_date" in values && values.release_date === "") values.release_date = null;
+  if ("duration_seconds" in values) {
+    values.duration_seconds = values.duration_seconds === "" ? null : Number(values.duration_seconds);
+  }
+  for (const name of ["album_name", "genre", "description", "lyrics"]) {
+    if (name in values && values[name] === "") values[name] = null;
+  }
   return values;
 }
 
@@ -142,7 +161,10 @@ function resetForm(form, defaultButtonText) {
 function startEditing(form, item, names, buttonText) {
   form.dataset.editId = item.id;
   names.forEach((name) => {
-    form.elements.namedItem(name).value = item[name] || "";
+    const field = form.elements.namedItem(name);
+    if (!field) return;
+    if (field.type === "checkbox") field.checked = item[name] === true;
+    else field.value = item[name] || "";
   });
   form.querySelector('button[type="submit"]').textContent = `SAVE ${buttonText}`;
   form.querySelector(".admin-cancel").hidden = false;
@@ -177,12 +199,32 @@ function createItem(title, detail, id, type) {
 function renderLists() {
   const musicList = document.querySelector("#admin-music-list");
   const eventList = document.querySelector("#admin-event-list");
-  musicList.replaceChildren(...state.music.map((track) => createItem(
-    track.title, track.artist, track.id, "music"
+  const searchInput = document.querySelector("#admin-music-search");
+  const search = searchInput?.value.trim().toLowerCase() || "";
+  const filteredMusic = state.music.filter((track) =>
+    !search
+      || track.title?.toLowerCase().includes(search)
+      || track.artist?.toLowerCase().includes(search)
+  );
+  musicList.replaceChildren(...filteredMusic.map((track) => createItem(
+    track.title,
+    `${track.artist}${track.is_featured ? " · Featured" : ""}${track.is_published ? "" : " · Unpublished"} · ${Number(track.stream_count || 0)} streams`,
+    track.id,
+    "music"
   )));
   eventList.replaceChildren(...state.events.map((event) => createItem(
     event.title, `${event.event_date || "Date by arrangement"} · ${event.location}`, event.id, "events"
   )));
+  const artistNames = new Set(state.music.map((track) => track.artist?.trim()).filter(Boolean));
+  const totalStreams = state.music.reduce((sum, track) => sum + Number(track.stream_count || 0), 0);
+  const popular = [...state.music].sort((a, b) => Number(b.stream_count || 0) - Number(a.stream_count || 0))[0];
+  const analytics = document.querySelector("#music-analytics");
+  analytics.innerHTML = `
+    <article><strong>${state.music.length}</strong><span>Total songs</span></article>
+    <article><strong>${artistNames.size}</strong><span>Total artists</span></article>
+    <article><strong>${totalStreams}</strong><span>Total streams</span></article>
+    <article><strong>${popular ? escapeAdminText(popular.title) : "—"}</strong><span>Most played</span></article>
+  `;
 }
 
 async function loadLists() {
@@ -198,6 +240,9 @@ async function loadLists() {
   }
   state.music = musicResult.data;
   state.events = eventResult.data;
+  const genreOptions = document.querySelector("#genre-options");
+  const genres = [...new Set(state.music.map((track) => track.genre).filter(Boolean))].sort();
+  genreOptions.innerHTML = genres.map((genre) => `<option value="${escapeAdminText(genre)}"></option>`).join("");
   renderLists();
   return true;
 }
@@ -267,7 +312,11 @@ async function handleListAction(event) {
 
   if (action === "edit") {
     if (type === "music") {
-      startEditing(musicForm, item, ["title", "artist", "listen_url", "audio_url", "artwork_url"], "MUSIC CHANGES");
+      startEditing(musicForm, item, [
+        "title", "artist", "album_name", "genre", "release_date", "duration_seconds",
+        "description", "lyrics", "listen_url", "audio_url", "artwork_url",
+        "is_published", "is_featured"
+      ], "MUSIC CHANGES");
     } else {
       startEditing(eventForm, item, ["title", "event_date", "location", "description", "image_url"], "EVENT CHANGES");
     }
@@ -381,7 +430,11 @@ if (!hasSupabaseConfig()) {
   });
   musicForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    saveRecord(musicForm, "music_tracks", ["title", "artist", "listen_url", "audio_url", "artwork_url"],
+    saveRecord(musicForm, "music_tracks", [
+      "title", "artist", "album_name", "genre", "release_date", "duration_seconds",
+      "description", "lyrics", "listen_url", "audio_url", "artwork_url",
+      "is_published", "is_featured"
+    ],
       ["listen_url", "audio_url", "artwork_url"], ["audio_file", "artwork_file"], "ADD MUSIC");
   });
   eventForm.addEventListener("submit", (event) => {
@@ -391,6 +444,7 @@ if (!hasSupabaseConfig()) {
   });
   musicForm.querySelector(".admin-cancel").addEventListener("click", () => resetForm(musicForm, "ADD MUSIC"));
   eventForm.querySelector(".admin-cancel").addEventListener("click", () => resetForm(eventForm, "ADD EVENT"));
+  document.querySelector("#admin-music-search").addEventListener("input", renderLists);
   document.querySelector("#admin-music-list").addEventListener("click", handleListAction);
   document.querySelector("#admin-event-list").addEventListener("click", handleListAction);
 

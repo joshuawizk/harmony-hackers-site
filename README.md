@@ -20,6 +20,18 @@ The private content editor is at `https://joshuawizk.github.io/harmony-hackers-s
 - Create admin accounts privately in Supabase Auth and add only their Auth user UUIDs to `public.admin_users`.
 - Public email/password sign-up should remain disabled.
 
+## Music Hub setup
+
+1. Run `supabase-schema.sql` in the Supabase SQL Editor after creating the project.
+2. Create approved admin accounts in Supabase Auth, then insert their Auth UUIDs into `public.admin_users`.
+3. Keep public email/password sign-up disabled.
+4. The public Music Hub is available at `/music.html`.
+5. The private editor is available at `/admin.html` and is protected by Supabase Auth plus the `admin_users` allowlist.
+6. Upload audio and artwork through the admin editor. Supported audio types are MP3, MP4, OGG, WAV, AAC, and FLAC; supported artwork types are JPEG, PNG, and WebP. Individual uploads are limited to 50 MB by the current browser implementation and storage bucket.
+7. Run the schema migration before using new music metadata fields or stream analytics.
+
+The Music Hub uses published tracks from `public.music_tracks`. `public.stream_count` and `public.record_music_stream(track_id)` provide aggregate analytics. Artists, albums, genres, playlists, and stream events are included in the migration for library organization.
+
 ## Local preview
 
 Serve this folder using a local web server (ES modules do not work when opening the HTML files directly with `file://`). For example:

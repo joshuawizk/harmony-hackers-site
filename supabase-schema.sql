@@ -31,13 +31,81 @@ create table if not exists public.events (
   created_at timestamptz not null default now()
 );
 
+alter table public.music_tracks
+  add column if not exists album_name text,
+  add column if not exists genre text,
+  add column if not exists release_date date,
+  add column if not exists description text,
+  add column if not exists lyrics text,
+  add column if not exists is_featured boolean not null default false,
+  add column if not exists duration_seconds integer check (duration_seconds is null or duration_seconds >= 0),
+  add column if not exists stream_count bigint not null default 0;
+
+create table if not exists public.artists (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique check (char_length(name) between 1 and 90),
+  artwork_url text check (artwork_url is null or artwork_url ~* '^https?://'),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.albums (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 90),
+  artist_name text,
+  artwork_url text check (artwork_url is null or artwork_url ~* '^https?://'),
+  release_date date,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.genres (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique check (char_length(name) between 1 and 60),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.playlists (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 90),
+  description text,
+  is_featured boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.playlist_tracks (
+  playlist_id uuid not null references public.playlists(id) on delete cascade,
+  track_id uuid not null references public.music_tracks(id) on delete cascade,
+  position integer not null default 0,
+  primary key (playlist_id, track_id)
+);
+
+create table if not exists public.stream_events (
+  id bigserial primary key,
+  track_id uuid not null references public.music_tracks(id) on delete cascade,
+  played_at timestamptz not null default now()
+);
+
+alter table public.artists enable row level security;
+alter table public.albums enable row level security;
+alter table public.genres enable row level security;
+alter table public.playlists enable row level security;
+alter table public.playlist_tracks enable row level security;
+alter table public.stream_events enable row level security;
+
 alter table public.admin_users enable row level security;
 alter table public.music_tracks enable row level security;
 alter table public.events enable row level security;
 
-revoke all on public.admin_users, public.music_tracks, public.events from anon, authenticated;
-grant select on public.music_tracks, public.events to anon, authenticated;
-grant insert, update, delete on public.music_tracks, public.events to authenticated;
+revoke all on public.admin_users, public.music_tracks, public.events,
+  public.artists, public.albums, public.genres, public.playlists,
+  public.playlist_tracks, public.stream_events
+  from anon, authenticated;
+grant select on public.music_tracks, public.events, public.artists,
+  public.albums, public.genres, public.playlists, public.playlist_tracks
+  to anon, authenticated;
+grant insert, update, delete on public.music_tracks, public.events,
+  public.artists, public.albums, public.genres, public.playlists,
+  public.playlist_tracks
+  to authenticated;
 
 create or replace function public.is_site_admin()
 returns boolean
@@ -55,6 +123,34 @@ $$;
 
 revoke all on function public.is_site_admin() from public, anon;
 grant execute on function public.is_site_admin() to anon, authenticated;
+
+create or replace function public.record_music_stream(track_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1
+    from public.music_tracks
+    where id = track_id
+      and is_published = true
+  ) then
+    raise exception 'Track is not available';
+  end if;
+
+  update public.music_tracks
+  set stream_count = stream_count + 1
+  where id = track_id;
+
+  insert into public.stream_events (track_id)
+  values (track_id);
+end;
+$$;
+
+revoke all on function public.record_music_stream(uuid) from public;
+grant execute on function public.record_music_stream(uuid) to anon, authenticated;
 
 drop policy if exists "Anyone can read published music" on public.music_tracks;
 create policy "Anyone can read published music"
@@ -132,3 +228,58 @@ drop policy if exists "Admins can delete music assets" on storage.objects;
 create policy "Admins can delete music assets"
   on storage.objects for delete to authenticated
   using (bucket_id = 'music-assets' and (select public.is_site_admin()));
+
+drop policy if exists "Anyone can read music library metadata" on public.artists;
+create policy "Anyone can read music library metadata"
+  on public.artists for select to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can manage artists" on public.artists;
+create policy "Admins can manage artists"
+  on public.artists for all to authenticated
+  using ((select public.is_site_admin()))
+  with check ((select public.is_site_admin()));
+
+drop policy if exists "Anyone can read music albums" on public.albums;
+create policy "Anyone can read music albums"
+  on public.albums for select to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can manage albums" on public.albums;
+create policy "Admins can manage albums"
+  on public.albums for all to authenticated
+  using ((select public.is_site_admin()))
+  with check ((select public.is_site_admin()));
+
+drop policy if exists "Anyone can read genres" on public.genres;
+create policy "Anyone can read genres"
+  on public.genres for select to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can manage genres" on public.genres;
+create policy "Admins can manage genres"
+  on public.genres for all to authenticated
+  using ((select public.is_site_admin()))
+  with check ((select public.is_site_admin()));
+
+drop policy if exists "Anyone can read featured playlists" on public.playlists;
+create policy "Anyone can read featured playlists"
+  on public.playlists for select to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can manage playlists" on public.playlists;
+create policy "Admins can manage playlists"
+  on public.playlists for all to authenticated
+  using ((select public.is_site_admin()))
+  with check ((select public.is_site_admin()));
+
+drop policy if exists "Anyone can read playlist tracks" on public.playlist_tracks;
+create policy "Anyone can read playlist tracks"
+  on public.playlist_tracks for select to anon, authenticated
+  using (true);
+
+drop policy if exists "Admins can manage playlist tracks" on public.playlist_tracks;
+create policy "Admins can manage playlist tracks"
+  on public.playlist_tracks for all to authenticated
+  using ((select public.is_site_admin()))
+  with check ((select public.is_site_admin()));
